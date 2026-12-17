@@ -1,0 +1,57 @@
+# Scripting addition
+yabai -m signal --add event=dock_did_restart action="sudo yabai --load-sa"
+sudo yabai --load-sa
+
+# Layout dwindle (Hyprland) = bsp, nouvelle fenêtre à droite/en bas
+yabai -m config layout bsp
+yabai -m config window_placement second_child
+yabai -m config split_ratio 0.5
+yabai -m config auto_balance off
+
+# Gaps Hyprland par défaut : gaps_in 5, gaps_out 20
+yabai -m config window_gap 5
+yabai -m config top_padding 20
+yabai -m config bottom_padding 20
+yabai -m config left_padding 20
+yabai -m config right_padding 20
+
+# Focus qui suit la souris (follow_mouse = 1)
+yabai -m config focus_follows_mouse autoraise
+yabai -m config mouse_follows_focus off
+
+# Souris : ⌥ + clic gauche = déplacer, ⌥ + clic droit = redimensionner
+yabai -m config mouse_modifier alt
+yabai -m config mouse_action1 move
+yabai -m config mouse_action2 resize
+yabai -m config mouse_drop_action swap
+
+# Animations
+yabai -m config window_animation_duration 0.25
+
+# Fenêtres flottantes
+yabai -m rule --add app="^Réglages Système$" manage=off
+yabai -m rule --add app="^Calculatrice$" manage=off
+yabai -m rule --add app="^Informations système$" manage=off
+yabai -m rule --add app="^Météo$" manage=off
+yabai -m rule --add app="^Calendrier$" manage=off
+yabai -m rule --add label=netbird app="^(NetBird|netbird-ui)$" manage=off
+# NetBird recrée/réaffiche sa fenêtre sans que la règle s'applique : on la réapplique
+yabai -m signal --add label=netbird_created     event=window_created     app="^(NetBird|netbird-ui)$" action="yabai -m rule --apply netbird"
+yabai -m signal --add label=netbird_deminimized event=window_deminimized app="^(NetBird|netbird-ui)$" action="yabai -m rule --apply netbird"
+
+# Opacité : fenêtre active opaque, les autres légèrement transparentes
+yabai -m config window_opacity on
+yabai -m config active_window_opacity 1.0
+yabai -m config normal_window_opacity 0.90
+yabai -m config window_opacity_duration 0.15
+yabai -m config external_bar all:44:0
+
+# SketchyBar : mettre à jour les bureaux affichés
+yabai -m signal --add event=window_created     action="sketchybar --trigger windows_changed"
+yabai -m signal --add event=window_destroyed   action="sketchybar --trigger windows_changed"
+yabai -m signal --add event=window_moved       action="sketchybar --trigger windows_changed"
+yabai -m signal --add event=application_terminated action="sketchybar --trigger windows_changed"
+
+# Les règles ne valent que pour les nouvelles fenêtres : au chargement, on les
+# applique aussi aux fenêtres déjà ouvertes (sinon un rechargement ne change rien).
+yabai -m rule --apply

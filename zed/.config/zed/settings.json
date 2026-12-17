@@ -1,0 +1,155 @@
+// Réglages Zed, accordés à Ghostty, SketchyBar et yabai.
+// Zed recharge ce fichier dès qu'il est enregistré.
+{
+  // ─── Thème : Catppuccin, comme Ghostty et SketchyBar ───
+  // Suit macOS : Mocha en sombre, Latte en clair.
+  // Pour rester toujours en Mocha : "mode": "dark" (aux deux endroits).
+  "theme": {
+    "mode": "system",
+    "light": "Catppuccin Latte",
+    "dark": "Catppuccin Mocha"
+  },
+  "icon_theme": {
+    "mode": "system",
+    "light": "Catppuccin Latte",
+    "dark": "Catppuccin Mocha"
+  },
+  // Extensions installées automatiquement par Zed
+  "auto_install_extensions": {
+    "html": true,
+    "catppuccin": true,
+    "catppuccin-icons": true
+  },
+
+  // ─── Transparence et flou, comme Ghostty (opacité 0.88) ───
+  // Une seule couche porte la teinte : « background », dont la fin « e0 » vaut
+  // 88 %. Les zones posées dessus sont transparentes, sinon les teintes
+  // s'additionnent. Barres du haut et du bas : hors de cette couche, même teinte.
+  // Menus et fenêtres surgissantes restent opaques pour être lisibles.
+  "theme_overrides": {
+    "Catppuccin Mocha": {
+      "background.appearance": "blurred",
+      "background": "#1e1e2ee0",
+      "editor.background": "#00000000",
+      "editor.gutter.background": "#00000000",
+      "terminal.background": "#00000000",
+      "toolbar.background": "#00000000",
+      "panel.background": "#00000000",
+      "tab_bar.background": "#00000000",
+      "tab.inactive_background": "#00000000",
+      "tab.active_background": "#31324499",
+      "title_bar.background": "#1e1e2ee0",
+      "title_bar.inactive_background": "#1e1e2ee0",
+      "status_bar.background": "#1e1e2ee0",
+      "scrollbar.track.background": "#00000000",
+      "border": "#31324499",
+      "border.variant": "#31324499"
+    },
+    "Catppuccin Latte": {
+      "background.appearance": "blurred",
+      "background": "#eff1f5e0",
+      "editor.background": "#00000000",
+      "editor.gutter.background": "#00000000",
+      "terminal.background": "#00000000",
+      "toolbar.background": "#00000000",
+      "panel.background": "#00000000",
+      "tab_bar.background": "#00000000",
+      "tab.inactive_background": "#00000000",
+      "tab.active_background": "#ccd0da99",
+      "title_bar.background": "#eff1f5e0",
+      "title_bar.inactive_background": "#eff1f5e0",
+      "status_bar.background": "#eff1f5e0",
+      "scrollbar.track.background": "#00000000",
+      "border": "#ccd0da99",
+      "border.variant": "#ccd0da99"
+    }
+  },
+
+  // ─── Police : JetBrains Mono 14 avec ligatures, comme Ghostty ───
+  // Version Nerd Font : c'est celle installée sur ce Mac (Ghostty a la sienne).
+  "buffer_font_family": "JetBrainsMono Nerd Font",
+  "buffer_font_size": 14,
+  "buffer_font_features": { "calt": true, "liga": true },
+  // Équivaut au « adjust-cell-height = 15% » de Ghostty
+  "buffer_line_height": { "custom": 1.5 },
+  // Interface : même police, comme SketchyBar
+  "ui_font_family": "JetBrainsMono Nerd Font",
+  "ui_font_size": 14,
+
+  // ─── Curseur : barre clignotante ───
+  "cursor_shape": "bar",
+  "cursor_blink": true,
+
+  // ─── Terminal intégré ───
+  "terminal": {
+    "font_family": "JetBrainsMono Nerd Font",
+    "font_size": 14,
+    "font_features": { "calt": true, "liga": true },
+    // Interligne standard : plus haut, les cadres des apps en console se coupent
+    "line_height": "standard",
+    "cursor_shape": "bar",
+    "blinking": "on",
+    // Sélectionner copie, comme « copy-on-select » dans Ghostty
+    "copy_on_select": true,
+    // ⌥ sert à taper les caractères spéciaux, comme dans Ghostty
+    "option_as_meta": false
+  },
+
+  // ─── Interface épurée ───
+  "title_bar": {
+    "show_onboarding_banner": false,
+    "show_user_picture": false,
+    "show_user_menu": false,
+    "show_sign_in": false
+  },
+  "tab_bar": {
+    "show_nav_history_buttons": false,
+    "show_tab_bar_buttons": false
+  },
+  "tabs": { "file_icons": true },
+  // Barre au-dessus du fichier : l'essentiel seulement
+  "toolbar": {
+    "quick_actions": false,
+    "selections_menu": false
+  },
+  "minimap": { "show": "never" },
+  // Marge de gauche : numéros, pliage et bouton « lancer » seulement
+  "gutter": {
+    "breakpoints": false,
+    "bookmarks": false
+  },
+  // Pas d'auteur Git affiché au bout de la ligne
+  "git": { "inline_blame": { "enabled": false } },
+  // Panneaux peu utilisés : boutons masqués (toujours accessibles par ⌘⇧P)
+  "collaboration_panel": { "button": false },
+  "outline_panel": { "button": false },
+  "debugger": { "button": false },
+  "project_panel": { "dock": "left" },
+
+  // ─── Marges et splits ───
+  // Lignes gardées visibles au-dessus et en dessous du curseur
+  "vertical_scroll_margin": 5,
+  // Mode centré (⌘K puis Z) : marges de 15 % de chaque côté
+  "centered_layout": { "left_padding": 0.15, "right_padding": 0.15 },
+  // Splits inactifs estompés, comme « unfocused-split-opacity » dans Ghostty
+  "active_pane_modifiers": { "inactive_opacity": 0.75 },
+
+  // ─── Enregistrement ───
+  // Formate à chaque enregistrement, et enregistre quand le fichier perd le focus
+  "format_on_save": "on",
+  "autosave": "on_focus_change",
+
+  // ─── Raccourcis : profil de base, complété par keymap.json ───
+  "base_keymap": "VSCode",
+
+  // ─── Tes réglages précédents, conservés ───
+  "cli_default_open_behavior": "new_window",
+  "session": { "trust_all_worktrees": true },
+  "agent_servers": {
+    "claude-acp": { "type": "registry" }
+  },
+  "edit_predictions": {
+    "provider": "none",
+    "disabled_in": ["*"]
+  }
+}

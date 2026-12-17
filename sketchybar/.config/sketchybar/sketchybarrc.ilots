@@ -1,0 +1,122 @@
+#!/bin/zsh
+PLUGIN_DIR="$HOME/.config/sketchybar/plugins"
+source "$HOME/.config/sketchybar/colors.sh"
+FONT="JetBrainsMono Nerd Font"
+
+# IA affichées : id (comme dans le JSON de Pulse) : bundle ID de l'app (vide = robot)
+AI_PROVIDERS=(
+  "claude:com.anthropic.claudefordesktop"
+  "chatgpt:com.openai.chat"
+  "gemini:"
+  "copilot:"
+)
+
+sketchybar --bar position=top height=34 margin=10 y_offset=6 color=0x00000000
+
+sketchybar --default \
+  icon.font="$FONT:Bold:15.0" label.font="$FONT:Semibold:13.0" \
+  icon.color=$TEXT label.color=$TEXT \
+  padding_left=2 padding_right=2 \
+  icon.padding_left=8 icon.padding_right=4 \
+  label.padding_left=4 label.padding_right=8 \
+  background.height=28 background.corner_radius=9 \
+  popup.background.color=$BASE popup.background.border_color=$SURFACE1 \
+  popup.background.border_width=1 popup.background.corner_radius=10 \
+  popup.blur_radius=20 popup.y_offset=6
+
+popup_item() { # parent, nom, icône, texte, commande
+  sketchybar --add item $1.$2 popup.$1 \
+    --set $1.$2 icon="$3" label="$4" icon.color=$BLUE \
+          padding_left=6 padding_right=6 \
+          click_script="sketchybar --set $1 popup.drawing=off; $5"
+}
+
+# ─── Pomme + menu ───
+sketchybar --add item apple left \
+  --set apple icon=$'\uf179' icon.color=$MAUVE label.drawing=off \
+        icon.padding_left=12 icon.padding_right=8 \
+        click_script="sketchybar --set apple popup.drawing=toggle"
+
+popup_item apple info     $'\uf05a' "Informations système" "open -a 'System Information'"
+popup_item apple settings $'\uf013' "Réglages Système"     "open -a 'System Settings'"
+popup_item apple force    $'\uf00d' "Forcer à quitter…"    "osascript -e 'tell application \"System Events\" to key code 53 using {command down, option down}'"
+popup_item apple lock     $'\uf023' "Verrouiller l'écran"  "osascript -e 'tell application \"System Events\" to keystroke \"q\" using {control down, command down}'"
+popup_item apple sleep    $'\uf186' "Suspendre"            "pmset sleepnow"
+popup_item apple logout   $'\uf08b' "Fermer la session…"   "osascript -e 'tell application \"System Events\" to log out'"
+popup_item apple restart  $'\uf01e' "Redémarrer…"          "osascript -e 'tell application \"System Events\" to restart'"
+popup_item apple shutdown $'\uf011' "Éteindre…"            "osascript -e 'tell application \"System Events\" to shut down'"
+
+# ─── Bureaux (seulement ceux utilisés + l'actif) ───
+for sid in {1..9}; do
+  sketchybar --add space space.$sid left \
+    --set space.$sid space=$sid icon=$sid label.drawing=off \
+          icon.padding_left=10 icon.padding_right=10 \
+          background.drawing=off \
+          script="$PLUGIN_DIR/space.sh" \
+          click_script="yabai -m space --focus $sid"
+done
+
+sketchybar --add event windows_changed \
+  --add item spaces_ctl left \
+  --set spaces_ctl drawing=off script="$PLUGIN_DIR/spaces.sh" \
+  --subscribe spaces_ctl space_change windows_changed front_app_switched system_woke
+
+sketchybar --add bracket left_island apple '/space\..*/' \
+  --set left_island background.color=$BASE background.border_color=$SURFACE1 background.border_width=1
+
+# ─── App active ───
+sketchybar --add item front_app left \
+  --set front_app icon.drawing=off label.color=$BLUE \
+        label.padding_left=12 label.padding_right=12 \
+        background.color=$BASE background.border_color=$SURFACE1 background.border_width=1 \
+        script="$PLUGIN_DIR/front_app.sh" \
+  --subscribe front_app front_app_switched
+
+# ─── Droite (de droite à gauche) ───
+sketchybar --add item clock right \
+  --set clock icon=$'\uf017' icon.color=$MAUVE update_freq=1 script="$PLUGIN_DIR/clock.sh"
+
+sketchybar --add item battery right \
+  --set battery update_freq=120 script="$PLUGIN_DIR/battery.sh" \
+  --subscribe battery power_source_change system_woke
+
+sketchybar --add item volume right \
+  --set volume script="$PLUGIN_DIR/volume.sh" \
+  --subscribe volume volume_change
+
+sketchybar --add item wifi right \
+  --set wifi label.drawing=off update_freq=30 script="$PLUGIN_DIR/wifi.sh" \
+        click_script="sketchybar --set wifi popup.drawing=toggle" \
+  --subscribe wifi wifi_change system_woke
+
+sketchybar --add item wifi.ssid popup.wifi --set wifi.ssid icon=$'\uf1eb' icon.color=$BLUE padding_left=6 padding_right=6
+sketchybar --add item wifi.ip   popup.wifi --set wifi.ip   icon=$'\uf0ac' icon.color=$BLUE padding_left=6 padding_right=6
+popup_item wifi toggle   $'\uf011' "Activer / désactiver le Wi-Fi" "$PLUGIN_DIR/wifi_toggle.sh"
+popup_item wifi settings $'\uf013' "Réglages Wi-Fi…" "open 'x-apple.systempreferences:com.apple.wifi-settings-extension'"
+
+sketchybar --add item ram right \
+  --set ram icon=$'\U000f035b' icon.color=$GREEN update_freq=5 script="$PLUGIN_DIR/ram.sh"
+
+# ─── IA : logo + pourcentage (données de Pulse) ───
+sketchybar --add event pulse_update
+for entry in "${(@Oa)AI_PROVIDERS}"; do
+  ID=${entry%%:*}; BUNDLE=${entry#*:}
+  if [ -n "$BUNDLE" ]; then
+    sketchybar --add item ai.$ID right \
+      --set ai.$ID icon="" icon.width=20 icon.padding_left=10 \
+            icon.background.drawing=on \
+            icon.background.image="app.$BUNDLE" \
+            icon.background.image.scale=0.55
+  else
+    sketchybar --add item ai.$ID right \
+      --set ai.$ID icon=$'\U000f06a9' icon.color=$MAUVE
+  fi
+  sketchybar --set ai.$ID drawing=off update_freq=60 \
+        script="$PLUGIN_DIR/ai.sh" click_script="open -a Pulse" \
+    --subscribe ai.$ID pulse_update system_woke
+done
+
+sketchybar --add bracket right_island '/ai\..*/' ram wifi volume battery clock \
+  --set right_island background.color=$BASE background.border_color=$SURFACE1 background.border_width=1
+
+sketchybar --update

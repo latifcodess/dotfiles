@@ -1,0 +1,248 @@
+#!/bin/zsh
+PLUGIN_DIR="$HOME/.config/sketchybar/plugins"
+source "$HOME/.config/sketchybar/colors.sh"
+FONT="JetBrainsMono Nerd Font"
+
+sketchybar --bar position=top height=34 margin=10 y_offset=10 color=0x00000000
+
+sketchybar --default \
+  icon.font="$FONT:Bold:15.0" label.font="$FONT:Semibold:13.0" \
+  icon.color=$TEXT label.color=$TEXT \
+  padding_left=2 padding_right=2 \
+  icon.padding_left=8 icon.padding_right=4 \
+  label.padding_left=4 label.padding_right=8 \
+  background.height=28 background.corner_radius=9 \
+  popup.background.color=$BASE popup.background.border_color=$SURFACE1 \
+  popup.background.border_width=1 popup.background.corner_radius=10 \
+  popup.blur_radius=20 popup.y_offset=10
+
+popup_item() { # parent, nom, icône, texte, commande
+  sketchybar --add item $1.$2 popup.$1 \
+    --set $1.$2 icon="$3" label="$4" icon.color=$BLUE \
+          padding_left=6 padding_right=6 \
+          click_script="sketchybar --set $1 popup.drawing=off; $5"
+}
+
+# ─── Pomme + menu ───
+sketchybar --add item apple left \
+  --set apple icon=$'\uf179' icon.color=$MAUVE label.drawing=off \
+        icon.padding_left=12 icon.padding_right=8 \
+        click_script="$PLUGIN_DIR/popup.sh apple"
+
+popup_item apple info     $'\uf05a' "Informations système" "open -a 'System Information'"
+popup_item apple settings $'\uf013' "Réglages Système"     "open -a 'System Settings'"
+popup_item apple force    $'\uf00d' "Forcer à quitter…"    "osascript -e 'tell application \"System Events\" to key code 53 using {command down, option down}'"
+popup_item apple lock     $'\uf023' "Verrouiller l'écran"  "osascript -e 'tell application \"System Events\" to keystroke \"q\" using {control down, command down}'"
+popup_item apple sleep    $'\uf186' "Suspendre"            "pmset sleepnow"
+popup_item apple logout   $'\uf08b' "Fermer la session…"   "osascript -e 'tell application \"System Events\" to log out'"
+popup_item apple restart  $'\uf01e' "Redémarrer…"          "osascript -e 'tell application \"System Events\" to restart'"
+popup_item apple shutdown $'\uf011' "Éteindre…"            "osascript -e 'tell application \"System Events\" to shut down'"
+
+# ─── Bureaux (seulement ceux utilisés + l'actif) ───
+for sid in {1..9}; do
+  sketchybar --add space space.$sid left \
+    --set space.$sid space=$sid icon=$sid label.drawing=off \
+          icon.padding_left=10 icon.padding_right=10 \
+          background.drawing=off \
+          script="$PLUGIN_DIR/space.sh" \
+          click_script="yabai -m space --focus $sid"
+done
+
+sketchybar --add event windows_changed \
+  --add item spaces_ctl left \
+  --set spaces_ctl drawing=off script="$PLUGIN_DIR/spaces.sh" \
+  --subscribe spaces_ctl space_change windows_changed front_app_switched system_woke
+
+sketchybar --add bracket left_island apple '/space\..*/' \
+  --set left_island background.color=$BASE background.border_color=$SURFACE1 background.border_width=1
+
+# ─── App active ───
+sketchybar --add item front_app left \
+  --set front_app icon.drawing=off label.color=$BLUE \
+        label.padding_left=12 label.padding_right=12 \
+        background.color=$BASE background.border_color=$SURFACE1 background.border_width=1 \
+        script="$PLUGIN_DIR/front_app.sh" \
+  --subscribe front_app front_app_switched
+
+# ─── Droite (de droite à gauche) ───
+sketchybar --add item clock right \
+  --set clock icon=$'\uf017' icon.color=$MAUVE update_freq=1 script="$PLUGIN_DIR/clock.sh"
+
+sketchybar --add item battery right \
+  --set battery update_freq=120 script="$PLUGIN_DIR/battery.sh" \
+  --subscribe battery power_source_change system_woke
+
+sketchybar --add item volume right \
+  --set volume script="$PLUGIN_DIR/volume.sh" \
+  --subscribe volume volume_change
+
+sketchybar --add item wifi right \
+  --set wifi label.drawing=off update_freq=30 script="$PLUGIN_DIR/wifi.sh" \
+        click_script="$PLUGIN_DIR/wifi_menu.sh" \
+  --subscribe wifi wifi_change system_woke
+
+# ─── Panneau Wi-Fi (contenu : plugins/wifi_live.sh, actions : wifi_action.sh) ───
+P=wifi   # élément qui porte le panneau (les fonctions panneau_… servent aussi à la météo)
+# Contenu large de 320, marges de 16. Hauteur minimale d'une ligne : 13 (séparateurs).
+ACTION="$PLUGIN_DIR/wifi_action.sh"
+FERMER="sketchybar --set wifi popup.drawing=off;"
+sketchybar --set wifi popup.height=13
+
+# Une ligne a trois textes : icône, libellé, valeur à droite. Le libellé est le
+# « knob » d'un slider invisible, seul 3e texte possible. Le slider couvre toute la
+# ligne car SketchyBar ignore les clics en dehors, et wifi_nom (plugins/wifi_nom.sh)
+# empêche le libellé de bouger au clic. Fond 0x03… : un fond vide laisse passer les clics.
+source "$PLUGIN_DIR/wifi_nom.sh"
+panneau_ligne() { # nom, hauteur, icône, couleur, libellé, commande
+  sketchybar --add slider $P.$1 popup.$P 320 \
+    --set $P.$1 padding_left=16 padding_right=16 \
+          background.drawing=on background.color=0x03808080 background.height=$2 \
+          icon="$3" icon.color=$4 icon.width=0 icon.padding_left=0 icon.padding_right=0 \
+          slider.percentage=0 slider.highlight_color=0x00000000 \
+          slider.background.color=0x00000000 slider.background.height=$2 \
+          slider.knob.font="$FONT:Semibold:13.0" \
+          slider.knob="$(wifi_nom "$5")" slider.knob.color=$TEXT \
+          slider.knob.padding_left=30 slider.knob.padding_right=0 \
+          label="" label.color=$SUBTEXT label.width=0 label.align=right \
+          label.padding_left=0 label.padding_right=2 \
+          click_script="$6"
+}
+panneau_sep() { # nom : trait fin
+  sketchybar --add item $P.$1 popup.$P \
+    --set $P.$1 icon.drawing=off label.drawing=off width=320 padding_left=16 padding_right=16 \
+          background.drawing=on background.color=$SURFACE1 background.height=1 background.corner_radius=0
+}
+panneau_titre() { # nom, texte
+  sketchybar --add item $P.$1 popup.$P \
+    --set $P.$1 icon.drawing=off label="$2" label.color=$SUBTEXT label.font="$FONT:Bold:10.0" \
+          label.padding_left=0 label.padding_right=0 padding_left=16 padding_right=16 \
+          background.drawing=on background.color=0x00000000 background.height=20
+}
+panneau_graph() { # nom, couleur, taille du texte
+  sketchybar --add graph $P.$1 popup.$P 140 \
+    --set $P.$1 icon.drawing=off padding_left=16 padding_right=16 \
+          background.drawing=on background.color=0x00000000 background.height=30 \
+          graph.color=$2 graph.line_width=1.5 \
+          label="…" label.width=180 label.align=right label.font="$FONT:Semibold:$3" \
+          label.padding_left=0 label.padding_right=2
+}
+
+# En-tête : grande icône, nom du réseau (clic = copier), détails en dessous
+panneau_ligne ssid 52 $'\U000f0928' $GREEN "Wi-Fi" "$ACTION copier ssid"
+sketchybar --set wifi.ssid icon.font="$FONT:Bold:26.0" slider.knob.padding_left=44 \
+  slider.knob.font="$FONT:Bold:16.0" slider.knob.y_offset=9 \
+  label.align=left label.padding_left=-276 label.font="$FONT:Semibold:12.0" label.y_offset=-11
+panneau_sep sep1
+panneau_graph signal $GREEN 13.0
+panneau_graph debit  $BLUE  12.0
+panneau_sep sep2
+panneau_titre t_reseau "RÉSEAU"
+panneau_ligne ip      27 $'\uf0ac' $BLUE "Adresse IP" "$ACTION copier ip"
+panneau_ligne routeur 27 $'\uf233' $BLUE "Routeur"    "$ACTION copier routeur"
+panneau_ligne dns     27 $'\uf002' $BLUE "DNS"        "$ACTION copier dns"
+panneau_ligne lien    27 $'\uf0e7' $BLUE "Lien"
+panneau_ligne latence 27 $'\uf017' $BLUE "Latence"
+panneau_sep sep3
+panneau_titre t_actions "ACTIONS"
+panneau_ligne test      27 $'\uf0e4' $MAUVE "Tester le débit"    "$ACTION test"
+panneau_ligne reseaux   27 $'\uf0c9' $MAUVE "Changer de réseau…" "$ACTION reseaux"
+for n in {0..6}; do   # 0 = réseau actuel (coche), 1 à 6 = réseaux enregistrés
+  panneau_ligne net.$n 24 "" $GREEN "" "$ACTION rejoindre $n"
+  sketchybar --set wifi.net.$n drawing=off icon.padding_left=28 slider.knob.padding_left=50 \
+    slider.knob.font="$FONT:Medium:12.0" label.font="$FONT:Medium:12.0"
+done
+sketchybar --set wifi.net.0 icon=$'\uf00c' icon.font="$FONT:Bold:12.0" click_script=""
+panneau_ligne reconnect 27 $'\uf021' $MAUVE "Se reconnecter"      "$ACTION reconnecter"
+panneau_ligne toggle    27 $'\uf011' $MAUVE "Désactiver le Wi-Fi" "$FERMER $PLUGIN_DIR/wifi_toggle.sh"
+panneau_ligne settings  27 $'\uf013' $MAUVE "Réglages Wi-Fi…"     "$FERMER open 'x-apple.systempreferences:com.apple.wifi-settings-extension'"
+sketchybar --add item wifi.fin popup.wifi --set wifi.fin icon.drawing=off label.drawing=off   # marge du bas
+
+sketchybar --add item ram right \
+  --set ram icon=$'\U000f035b' icon.color=$GREEN update_freq=5 script="$PLUGIN_DIR/ram.sh"
+
+# ─── Météo (wttr.in) ───
+# Ville détectée automatiquement. Pour la fixer :
+#   script="WEATHER_CITY='Lausanne' $PLUGIN_DIR/weather.sh"
+sketchybar --add event weather_update --add event weather_open \
+  --add item weather right \
+  --set weather icon=$'\U000f0590' icon.color=$SUBTEXT label="—" \
+        update_freq=900 script="WEATHER_CITY='Lausanne' $PLUGIN_DIR/weather.sh" \
+        click_script="$PLUGIN_DIR/weather_menu.sh" popup.height=13 \
+  --subscribe weather weather_update weather_open system_woke wifi_change
+
+# Panneau météo (rempli par plugins/weather.sh)
+P=weather
+# En-tête : icône, température, description et ville ; détails en dessous
+panneau_ligne tete1 38 $'\U000f0590' $SUBTEXT "—"
+sketchybar --set weather.tete1 icon.font="$FONT:Bold:28.0" \
+  slider.knob.font="$FONT:Bold:22.0" slider.knob.padding_left=44 \
+  label="Pas encore de données" label.align=left label.padding_left=-250 label.font="$FONT:Semibold:12.0"
+panneau_ligne tete2 20 "" $SUBTEXT ""
+sketchybar --set weather.tete2 label.align=left label.padding_left=-276 label.font="$FONT:Semibold:12.0"
+panneau_sep sep1
+panneau_ligne t_heures 20 "" $SUBTEXT "PROCHAINES 24 H"
+sketchybar --set weather.t_heures slider.knob.font="$FONT:Bold:10.0" slider.knob.color=$SUBTEXT \
+  slider.knob="$(wifi_nom "PROCHAINES 24 H") " slider.knob.padding_left=0 label.font="$FONT:Semibold:11.0"
+sketchybar --add graph weather.heures popup.weather 320 \
+  --set weather.heures icon.drawing=off label.drawing=off padding_left=16 padding_right=16 \
+        background.drawing=on background.color=0x00000000 background.height=44 \
+        graph.color=$YELLOW graph.line_width=1.5
+panneau_ligne pluie 27 $'\U000f0597' $BLUE "…"
+panneau_sep sep2
+panneau_titre t_details "DÉTAILS"
+panneau_ligne humidite   27 $'\uf043'     $BLUE "Humidité"
+panneau_ligne vent       27 $'\U000f059d' $BLUE "Vent"
+panneau_ligne pression   27 $'\U000f029a' $BLUE "Pression"
+panneau_ligne visibilite 27 $'\uf06e'     $BLUE "Visibilité"
+panneau_ligne uv         27 $'\uf185'     $BLUE "Indice UV"
+panneau_ligne soleil     27 $'\U000f059a' $BLUE "Lever · coucher"
+panneau_sep sep3
+panneau_titre t_previsions "PRÉVISIONS"
+panneau_ligne jour1 27 $'\U000f0590' $SUBTEXT "…"
+panneau_ligne jour2 27 $'\U000f0590' $SUBTEXT "…"
+panneau_sep sep4
+panneau_titre t_actions "ACTIONS"
+panneau_ligne actualiser 27 $'\uf021' $MAUVE "Actualiser"   "sketchybar --trigger weather_update"
+panneau_ligne ouvrir     27 $'\uf08e' $MAUVE "Ouvrir Météo" "sketchybar --set weather popup.drawing=off; open -b com.apple.weather"
+panneau_titre maj ""
+sketchybar --set weather.maj label.font="$FONT:Medium:11.0" background.height=24
+sketchybar --add item weather.fin popup.weather --set weather.fin icon.drawing=off label.drawing=off   # marge du bas
+
+
+# ─── Pulse (données de usage.json) ───
+sketchybar --add event pulse_update \
+  --add item pulse right \
+  --set pulse padding_left=10 icon="" icon.width=13 icon.padding_left=10 icon.padding_right=4 \
+        icon.background.drawing=on \
+        icon.background.image="$HOME/.config/sketchybar/icons/claude.png" \
+        icon.background.image.scale=0.4 \
+        update_freq=60 script="$PLUGIN_DIR/pulse.sh" \
+        click_script="$PLUGIN_DIR/pulse_click.sh" \
+  --subscribe pulse pulse_update system_woke
+
+# ─── Icônes recopiées de la barre macOS ───
+# clé:processus:padding (négatif = rogne le vide autour de l'icône)
+ALIASES=()   # ex. "WeatherMenu:WeatherMenu:-6"
+ALIAS_ITEMS=()
+MENU=$(sketchybar --query default_menu_items)
+for ENTRY in "${ALIASES[@]}"; do
+  IFS=: read -r KEY PROC PAD <<< "$ENTRY"
+  pgrep -qf "$PROC" || continue   # app pas lancée → pas de case vide
+  ITEM=$(echo "$MENU" | jq -r --arg k "$KEY" '.[] | select(contains($k))' | head -1)
+  [ -z "$ITEM" ] && continue
+  sketchybar --add alias "$ITEM" right \
+    --set "$ITEM" alias.color=$TEXT padding_left=$PAD padding_right=$PAD \
+        click_script="$PLUGIN_DIR/open_menu_extra.sh '$PROC'"
+  ALIAS_ITEMS+=("$ITEM")
+done
+
+sketchybar --add bracket right_island "${ALIAS_ITEMS[@]}" pulse weather ram wifi volume battery clock \
+  --set right_island background.color=$BASE background.border_color=$SURFACE1 background.border_width=1
+
+# ─── Mode clair / sombre : recharge quand macOS change d'apparence ───
+sketchybar --add event appearance_changed AppleInterfaceThemeChangedNotification \
+  --add item theme_watch left \
+  --set theme_watch drawing=off script="$PLUGIN_DIR/appearance.sh" \
+  --subscribe theme_watch appearance_changed
+
+sketchybar --update

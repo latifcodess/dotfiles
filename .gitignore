@@ -1,0 +1,19 @@
+# Sauvegardes
+*.bak
+*.avant-*
+before-*/
+*.before-*
+
+# Caches, journaux, fichiers système
+*.log
+*.pid
+.cache/
+cache/
+.DS_Store
+
+# Programmes compilés (voir README, étape 4)
+sketchybar/.config/sketchybar/plugins/popup_watch
+sketchybar/.config/sketchybar/plugins/wifi_info
+
+# Données personnelles : noms de réseaux Wi-Fi
+wifi_favoris

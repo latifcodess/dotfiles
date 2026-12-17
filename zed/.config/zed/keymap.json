@@ -1,0 +1,135 @@
+// Raccourcis Zed : par-dessus le profil « VSCode » choisi dans settings.json.
+//
+// Réservés par skhd / yabai (ils n'arrivent jamais jusqu'à Zed) :
+//   ⌥ + flèches, ⌥⇧ + flèches, ⌥ Q E S B C V J F H, ⌥⇧R, ⌃1-9, ⌃⇧1-9
+// Règle de remplacement : là où Zed utilise ⌥ + flèche, on fait ⌃⌥ + flèche.
+[
+  // ─── Splits, comme dans Ghostty ───
+  {
+    "context": "Pane || Terminal || (Editor && mode == full)",
+    "bindings": {
+      "cmd-d": "pane::SplitRight",
+      "cmd-shift-d": "pane::SplitDown"
+    }
+  },
+  {
+    // ⌘⌥ + flèches : changer de split (va aussi jusqu'au terminal et aux panneaux)
+    "context": "Workspace || Pane || Terminal || Editor",
+    "bindings": {
+      "cmd-alt-left": "workspace::ActivatePaneLeft",
+      "cmd-alt-right": "workspace::ActivatePaneRight",
+      "cmd-alt-up": "workspace::ActivatePaneUp",
+      "cmd-alt-down": "workspace::ActivatePaneDown"
+    }
+  },
+  {
+    // ⌘⇧↩ : agrandir / réduire le split
+    "context": "Workspace || Pane || Terminal",
+    "bindings": {
+      "cmd-shift-enter": "workspace::ToggleZoom"
+    }
+  },
+  {
+    // Même chose dans l'éditeur, sauf dans un diff Git où ⌘⇧↩ reste « amender »
+    "context": "!GitDiff > Editor && mode == full",
+    "bindings": {
+      "cmd-shift-enter": "workspace::ToggleZoom"
+    }
+  },
+
+  // ─── Commandes délogées par les splits ───
+  {
+    "context": "Editor && mode == full",
+    "bindings": {
+      // Sélectionner l'occurrence suivante (était ⌘D)
+      "ctrl-cmd-g": ["editor::SelectNext", { "replace_newest": false }],
+      // Ajouter un curseur au-dessus / en dessous (était ⌘⌥↑ / ⌘⌥↓)
+      "ctrl-alt-cmd-up": ["editor::AddSelectionAbove", { "skip_soft_wrap": true }],
+      "ctrl-alt-cmd-down": ["editor::AddSelectionBelow", { "skip_soft_wrap": true }],
+      // Nouvelle ligne au-dessus (était ⌘⇧↩)
+      "ctrl-cmd-enter": "editor::NewlineAbove"
+    }
+  },
+  {
+    // Panneau de débogage : ⌘K puis D (était ⌘⇧D)
+    "context": "Workspace",
+    "bindings": {
+      "cmd-k d": "debug_panel::ToggleFocus"
+    }
+  },
+
+  // ─── Commandes prises par skhd : ⌥ + flèche devient ⌃⌥ + flèche ───
+  {
+    // Se déplacer et sélectionner mot par mot
+    "context": "Editor",
+    "bindings": {
+      "ctrl-alt-left": "editor::MoveToPreviousWordStart",
+      "ctrl-alt-right": "editor::MoveToNextWordEnd",
+      "ctrl-alt-shift-left": "editor::SelectToPreviousWordStart",
+      "ctrl-alt-shift-right": "editor::SelectToNextWordEnd"
+    }
+  },
+  {
+    // Déplacer / dupliquer la ligne
+    "context": "Editor && mode == full",
+    "bindings": {
+      "ctrl-alt-up": "editor::MoveLineUp",
+      "ctrl-alt-down": "editor::MoveLineDown",
+      "ctrl-alt-shift-up": "editor::DuplicateLineUp",
+      "ctrl-alt-shift-down": "editor::DuplicateLineDown"
+    }
+  },
+  {
+    // Terminal : mot précédent / suivant
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-alt-left": ["terminal::SendText", "\u001bb"],
+      "ctrl-alt-right": ["terminal::SendText", "\u001bf"]
+    }
+  },
+  {
+    // Panneau Git : passer de la liste des fichiers au message de commit
+    "context": "GitPanel && ChangesList && !GitBranchSelector && !GitRepositorySelector",
+    "bindings": {
+      "ctrl-alt-down": "git_panel::FocusEditor"
+    }
+  },
+  {
+    "context": "CommitEditor > Editor",
+    "bindings": {
+      "ctrl-alt-up": "git_panel::FocusChanges"
+    }
+  },
+  {
+    // Aperçu Markdown : défiler bloc par bloc
+    "context": "MarkdownPreview",
+    "bindings": {
+      "ctrl-alt-up": "markdown::ScrollUpByItem",
+      "ctrl-alt-down": "markdown::ScrollDownByItem"
+    }
+  },
+  {
+    // Notebooks : déplacer la cellule
+    "context": "NotebookEditor || (NotebookEditor > Editor)",
+    "bindings": {
+      "ctrl-alt-up": "notebook::MoveCellUp",
+      "ctrl-alt-down": "notebook::MoveCellDown"
+    }
+  },
+
+  // ─── Onglets : ⌘1-9 au lieu de ⌃1-9 (pris par les bureaux) ───
+  {
+    "context": "Pane",
+    "bindings": {
+      "cmd-1": ["pane::ActivateItem", 0],
+      "cmd-2": ["pane::ActivateItem", 1],
+      "cmd-3": ["pane::ActivateItem", 2],
+      "cmd-4": ["pane::ActivateItem", 3],
+      "cmd-5": ["pane::ActivateItem", 4],
+      "cmd-6": ["pane::ActivateItem", 5],
+      "cmd-7": ["pane::ActivateItem", 6],
+      "cmd-8": ["pane::ActivateItem", 7],
+      "cmd-9": ["pane::ActivateItem", 8]
+    }
+  }
+]
