@@ -57,6 +57,14 @@
       "cmd-k d": "debug_panel::ToggleFocus"
     }
   },
+  {
+    // Nouveau terminal : ⌘K puis T (⌃⇧` est pénible sur un clavier suisse).
+    // Remplace « fermer les onglets à droite », d'où le contexte Pane.
+    "context": "Workspace || Pane",
+    "bindings": {
+      "cmd-k t": "workspace::NewTerminal"
+    }
+  },
 
   // ─── Commandes prises par skhd : ⌥ + flèche devient ⌃⌥ + flèche ───
   {

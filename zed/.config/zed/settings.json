@@ -17,6 +17,7 @@
   // Extensions installées automatiquement par Zed
   "auto_install_extensions": {
     "html": true,
+    "vue": true,
     "catppuccin": true,
     "catppuccin-icons": true
   },
