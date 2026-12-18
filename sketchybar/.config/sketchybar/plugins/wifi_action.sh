@@ -87,10 +87,21 @@ case "$1" in
     done
     sketchybar --set "wifi.net.$2" label="échec" label.color=$RED ;;
 
-  reconnecter)
+  reconnecter) # éteint et rallume le Wi-Fi, puis attend le retour du réseau
+    # Jamais sur un partage de connexion iPhone : il s'arrête dès que le Mac le quitte,
+    # et seul le menu Wi-Fi de macOS sait le rallumer (networksetup échoue, erreur -3900).
+    if [[ "$(ipconfig getoption en0 router)" == 172.20.10.* ]]; then
+      sketchybar --set wifi.reconnect label="pas avec un iPhone" label.color=$YELLOW; sleep 3
+      sketchybar --set wifi.reconnect label="" label.color=$SUBTEXT; exit 0
+    fi
+    connecte() { local ip=$(ipconfig getifaddr en0); [[ -n "$(ssid)" && -n "$ip" && "$ip" != 169.254.* ]]; }
+    attendre() { for _ in {1..$1}; do connecte && return 0; sleep 1; done; return 1; }
+    ICI=$(ssid)
     sketchybar --set wifi popup.drawing=off
     networksetup -setairportpower en0 off; sleep 1
-    networksetup -setairportpower en0 on
-    for _ in {1..20}; do [ -n "$(ipconfig getifaddr en0)" ] && break; sleep 1; done
+    networksetup -setairportpower en0 on; sleep 1
+    # macOS d'abord (15 s), puis une demande explicite, sinon les réglages Wi-Fi
+    attendre 15 || { [ -n "$ICI" ] && networksetup -setairportnetwork en0 "$ICI" >/dev/null 2>&1; attendre 10; } ||
+      open "x-apple.systempreferences:com.apple.wifi-settings-extension"
     sketchybar --trigger wifi_change ;;
 esac
